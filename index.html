@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHECK OH — Alfamart Stock &amp; Mutation Monitor</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) CDN for Real Excel Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Screen 1: Vibrant Modern Blue Gradient */
+    .login-bg {
+      background: linear-gradient(145deg, #0284c7 0%, #0369a1 52%, #0c4a6e 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-orb-1 {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(56, 189, 248, 0) 70%);
+      top: -130px;
+      right: -110px;
+      pointer-events: none;
+    }
+
+    .login-orb-2 {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.28) 0%, rgba(14, 165, 233, 0) 70%);
+      bottom: -130px;
+      left: -110px;
+      pointer-events: none;
+    }
+
+    /* Screen 2: Sticky Blue Gradient Header */
+    .dash-header {
+      background: linear-gradient(90deg, #0284c7 0%, #0369a1 55%, #0c4a6e 100%);
+    }
+
+    .aktiv-pill {
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.38);
+    }
+
+    /* Clean Styled Real Mutation Table */
+    .mutation-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .mutation-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .mutation-table thead th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 9px 10px;
+      border-bottom: 2px solid #e2e8f0;
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    .mutation-table tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+      white-space: nowrap;
+    }
+
+    .mutation-table tbody tr:hover {
+      background-color: #f0f9ff;
+    }
+
+    /* Sortable Header Pointer */
+    .sort-th {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sort-th:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Clean A4 Print / PDF Stylesheet */
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 0 !important;
+      }
+
+      .mutation-table {
+        font-size: 10px !important;
+      }
+
+      .mutation-table thead th,
+      .mutation-table tbody td {
+        padding: 5px 6px !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- =====================================================================
+       SCREEN 1: LOGIN / MASUK KE TOKO
+       ===================================================================== -->
+  <section id="loginView" class="login-bg min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div class="login-orb-1"></div>
+    <div class="login-orb-2"></div>
+
+    <div class="relative z-10 w-full max-w-md flex flex-col items-center">
+      <!-- Top Glossy Branding Icon -->
+      <div class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-2xl mb-4">
+        <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight text-center drop-shadow-sm">
+        CHECK OH
+      </h1>
+      <p class="text-sky-100/90 text-sm font-medium mt-1 mb-7 text-center">
+        Alfamart Stock &amp; Mutation Monitor
+      </p>
+
+      <!-- White Elevated Login Card -->
+      <div class="w-full bg-white rounded-3xl shadow-2xl shadow-slate-950/30 p-6 sm:p-8 border border-white/70">
+        <div class="flex items-center gap-3.5 mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-500/30 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.5L4.5 4h15L21 9.5M4 10v9a1 1 0 001 1h14a1 1 0 001-1v-9M9 20v-6h6v6" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 leading-tight">Masuk ke Toko</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Masukkan kode toko Anda</p>
+          </div>
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+          <div class="space-y-2">
+            <label for="loginStoreInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Kode Toko
+            </label>
+            <input
+              id="loginStoreInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              required
+              placeholder="MASUKKAN KODE TOKO"
+              class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 text-center text-base sm:text-lg font-extrabold uppercase tracking-widest placeholder:text-slate-400 placeholder:font-bold placeholder:tracking-wider focus:outline-none focus:bg-white focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition"
+            />
+            <p class="text-xs text-sky-600 font-medium text-center pt-0.5">
+              Daftar PLU yang ditampilkan akan disesuaikan dengan kode toko ini
+            </p>
+          </div>
+
+          <p id="loginErrorText" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5 text-center"></p>
+
+          <button
+            id="loginSubmitBtn"
+            type="submit"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-blue-700 hover:from-sky-600 hover:to-blue-800 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-sky-600/30 transition flex items-center justify-center gap-2.5 disabled:opacity-65 cursor-pointer"
+          >
+            <svg id="loginSpinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="loginBtnText">Masuk →</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Footer Caption -->
+      <p class="text-white/80 text-xs font-medium mt-6 text-center">
+        Setiap kode toko memiliki daftar PLU tersendiri
+      </p>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       SCREEN 2: DASHBOARD CHECK OH
+       ===================================================================== -->
+  <div id="dashboardView" class="hidden min-h-screen flex flex-col">
+
+    <!-- Sticky Blue Gradient Header -->
+    <header class="no-print dash-header text-white sticky top-0 z-30 shadow-lg">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Left: Glassmorphic Store Icon + Title + Product Checker + Real Store Name -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.5L4.5 4h15L21 9.5M4 10v9a1 1 0 001 1h14a1 1 0 001-1v-9M9 20v-6h6v6" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">CHECK OH</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-bold backdrop-blur-sm">
+                Product Checker
+              </span>
+            </div>
+            <p id="headerStoreFullText" class="text-xs text-sky-100 font-semibold truncate mt-1">
+              -
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Green Pulsing AKTIV Pill + Store Code Badge + Ganti Toko Button -->
+        <div class="flex items-center gap-2 flex-wrap shrink-0">
+          <div class="aktiv-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-300/60 text-emerald-100 text-[11px] font-extrabold tracking-wider">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+            </span>
+            <span>AKTIV</span>
+          </div>
+
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/25 border border-white/20 text-xs font-extrabold mono">
+            <span id="headerStoreCodePill">-</span>
+          </div>
+
+          <button
+            type="button"
+            onclick="handleSwitchStore()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Ganti Toko</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 flex-1">
+
+      <!-- MAIN CARD: PENGATURAN PENCARIAN -->
+      <section class="no-print bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-sky-500/25 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Pengaturan Pencarian</h2>
+            <p class="text-xs sm:text-sm text-slate-500 truncate">
+              Toko: <span id="cardStoreFullText" class="font-bold text-sky-700">-</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- SECTION 1: DAFTAR PLU -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            <span>DAFTAR PLU</span>
+          </div>
+
+          <button
+            id="openPluListBtn"
+            type="button"
+            onclick="openPluListModal()"
+            class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-sky-400 bg-sky-50/40 hover:bg-sky-50 text-sky-700 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+            <span>Pilih Daftar PLU</span>
+          </button>
+
+          <!-- Selected List Banner -->
+          <div id="selectedListBanner" class="hidden rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="selectedListCount" class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[11px] font-extrabold shrink-0">0 PLU</span>
+                <span id="selectedListName" class="font-extrabold text-sm text-slate-900 truncate">-</span>
+              </div>
+              <button
+                type="button"
+                onclick="clearSelectedPluList()"
+                title="Hapus pilihan daftar"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 text-xs font-bold transition cursor-pointer shrink-0"
+              >
+                Batal ×
+              </button>
+            </div>
+            <div id="selectedListPreview" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: PLU PRODUK (MANUAL) -->
+        <div class="space-y-2">
+          <label for="manualPluInput" class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">
+            <span class="text-sky-600 font-extrabold text-sm">#</span>
+            <span>PLU PRODUK (MANUAL)</span>
+          </label>
+          <input
+            id="manualPluInput"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Masukkan kode PLU..."
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 font-bold mono text-sm focus:outline-none focus:bg-white focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition"
+          />
+          <p class="text-xs text-sky-600 font-medium">
+            Masukkan 1 PLU atau beberapa PLU (pisahkan dengan koma atau spasi)
+          </p>
+        </div>
+
+        <!-- PERIODE ROW -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 text-sky-700 font-bold">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span id="periodeDisplayText">Periode: -- s/d -- (Realtime WIB)</span>
+            </div>
+            <button
+              type="button"
+              onclick="toggleDateEditor()"
+              class="text-xs font-bold text-slate-500 hover:text-sky-600 underline underline-offset-2 cursor-pointer"
+            >
+              Ubah Tanggal
+            </button>
+          </div>
+
+          <!-- Optional Custom Date Picker -->
+          <div id="dateEditorWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div>
+              <label for="dateFromInput" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Dari Tanggal</label>
+              <input id="dateFromInput" type="date" onchange="onCustomDateChange()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800" />
+            </div>
+            <div>
+              <label for="dateToInput" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Sampai Tanggal</label>
+              <input id="dateToInput" type="date" onchange="onCustomDateChange()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-800" />
+            </div>
+          </div>
+        </div>
+
+        <!-- PRIMARY ACTION BUTTONS -->
+        <div class="flex gap-2.5">
+          <button
+            id="fetchDataBtn"
+            type="button"
+            onclick="handleFetchOhData()"
+            class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-blue-700 hover:from-sky-600 hover:to-blue-800 text-white font-extrabold text-sm sm:text-base tracking-wide shadow-lg shadow-sky-600/25 transition flex items-center justify-center gap-2.5 disabled:opacity-65 cursor-pointer"
+          >
+            <svg id="fetchBtnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <svg id="fetchBtnSpinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="fetchBtnText">AMBIL DATA</span>
+          </button>
+
+          <button
+            id="cancelFetchBtn"
+            type="button"
+            onclick="handleCancelFetch()"
+            class="hidden px-5 py-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-extrabold text-xs sm:text-sm transition cursor-pointer shrink-0"
+          >
+            Batal
+          </button>
+        </div>
+      </section>
+
+      <!-- REAL-TIME BATCH PROGRESS BAR -->
+      <section id="progressSection" class="no-print hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span id="progressLabel" class="text-sky-700">Menarik data OH realtime...</span>
+          <span id="progressCount" class="mono text-slate-500">0 / 0</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-sky-500 to-blue-600 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           RESULTS SECTION
+           =================================================================== -->
+      <section id="resultsSection" class="hidden space-y-4">
+
+        <!-- Print-Only Header (A4) -->
+        <div class="print-only hidden border-b-2 border-slate-800 pb-2.5 mb-3">
+          <div class="flex items-start justify-between">
+            <div>
+              <h1 class="text-base font-extrabold uppercase">LAPORAN CHECK OH</h1>
+              <p id="printStoreText" class="text-xs font-bold mt-0.5"></p>
+            </div>
+            <div class="text-right text-xs">
+              <p id="printPeriodeText" class="font-semibold"></p>
+              <p id="printCountText" class="font-bold"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXPORT ACTION BAR -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <span id="activePeriodPill" class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold mono">
+            Periode Aktif: --
+          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="handleFetchOhData()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Refresh Data</span>
+            </button>
+            <button
+              type="button"
+              onclick="exportExcel()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Download Excel</span>
+            </button>
+            <button
+              type="button"
+              onclick="exportPrint()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <span>Download PDF / Cetak</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SINGLE PLU MODE -->
+        <div id="singleResultWrap" class="hidden space-y-4">
+          <!-- Highlighted Summary Banner -->
+          <div class="print-card bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span id="singlePluBadge" class="px-3 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold mono">PLU -</span>
+                  <span id="singlePeriodeBadge" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold mono">Periode: -</span>
+                </div>
+                <h3 id="singleProductName" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">-</h3>
+              </div>
+
+              <!-- Huge Stock OH Badge -->
+              <div id="singleOhBox" class="px-6 py-3.5 rounded-2xl border-2 text-center min-w-[125px] shrink-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">STOCK OH</p>
+                <p id="singleOhValue" class="text-4xl font-extrabold mono leading-tight">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full Real Mutation Table from Server -->
+          <div class="print-card bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Riwayat Mutasi Asli Server</h4>
+            <div id="singleMutationTableWrap" class="mutation-table-wrap"></div>
+          </div>
+        </div>
+
+        <!-- MULTI-PLU MODE -->
+        <div id="multiResultWrap" class="hidden space-y-4">
+          <!-- Summary Stats Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-center">
+              <p class="text-[11px] font-bold text-slate-500 uppercase">Total PLU</p>
+              <p id="statTotalPlu" class="text-2xl font-extrabold text-slate-900 mono mt-0.5">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 text-center">
+              <p class="text-[11px] font-bold text-emerald-700 uppercase">Stok Tersedia (&gt;0)</p>
+              <p id="statAvailable" class="text-2xl font-extrabold text-emerald-600 mono mt-0.5">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-4 text-center">
+              <p class="text-[11px] font-bold text-rose-700 uppercase">Stok Kosong (0)</p>
+              <p id="statZero" class="text-2xl font-extrabold text-rose-600 mono mt-0.5">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-center">
+              <p class="text-[11px] font-bold text-slate-500 uppercase">Tidak Ditemukan</p>
+              <p id="statMissing" class="text-2xl font-extrabold text-slate-500 mono mt-0.5">0</p>
+            </div>
+          </div>
+
+          <!-- Search Filter for Multi-PLU Table -->
+          <div class="no-print relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="multiSearchInput"
+              type="text"
+              oninput="renderMultiTable()"
+              placeholder="Cari PLU atau deskripsi produk di tabel hasil..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15"
+            />
+          </div>
+
+          <!-- Sortable Multi-PLU Table -->
+          <div class="print-card bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm border-collapse">
+                <thead>
+                  <tr class="bg-gradient-to-r from-sky-600 to-blue-700 text-white">
+                    <th class="py-3 px-3 text-center font-extrabold w-12">NO</th>
+                    <th onclick="toggleMultiSort('plu')" class="sort-th py-3 px-3 text-center font-extrabold">
+                      PLU <span id="sortIndPlu" class="text-[10px] opacity-75">↕</span>
+                    </th>
+                    <th onclick="toggleMultiSort('description')" class="sort-th py-3 px-3 text-left font-extrabold">
+                      DESKRIPSI PRODUK <span id="sortIndDesc" class="text-[10px] opacity-75">↕</span>
+                    </th>
+                    <th onclick="toggleMultiSort('oh')" class="sort-th py-3 px-3 text-center font-extrabold">
+                      OH <span id="sortIndOh" class="text-[10px] opacity-75">↕</span>
+                    </th>
+                    <th class="py-3 px-3 text-center font-extrabold">PERIODE</th>
+                    <th class="no-print py-3 px-3 text-center font-extrabold">AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="multiTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: PILIH DAFTAR TABEL (PER-STORE PLU LISTS IN localStorage)
+       ===================================================================== -->
+  <div id="pluListModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 pt-5 pb-3 flex items-center justify-between">
+        <div class="w-7"></div>
+        <h3 id="pluModalTitle" class="text-lg font-extrabold text-slate-900">Pilih Daftar Tabel</h3>
+        <button
+          type="button"
+          onclick="closePluListModal()"
+          class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center font-bold text-lg transition cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Mode 1: List View -->
+      <div id="pluModalListView" class="px-6 pb-6 pt-2 space-y-4">
+        <div id="pluListsContainer" class="max-h-72 overflow-y-auto space-y-2.5"></div>
+
+        <button
+          type="button"
+          onclick="openPluListForm(null)"
+          class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold text-sm shadow-md shadow-sky-500/25 transition cursor-pointer"
+        >
+          + Buat Daftar Baru
+        </button>
+
+        <button
+          type="button"
+          onclick="closePluListModal()"
+          class="w-full py-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 hover:text-slate-800 transition cursor-pointer"
+        >
+          TUTUP
+        </button>
+      </div>
+
+      <!-- Mode 2: Create / Edit Form View -->
+      <div id="pluModalFormView" class="hidden px-6 pb-6 pt-2 space-y-4">
+        <div class="space-y-1.5">
+          <label for="listNameInput" class="block text-xs font-bold text-slate-600 uppercase">Nama Daftar</label>
+          <input
+            id="listNameInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Misal: Fast Moving, Chiller..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="listPlusTextarea" class="block text-xs font-bold text-slate-600 uppercase">Daftar PLU</label>
+            <span id="formPluCounter" class="text-[11px] font-extrabold text-sky-600 mono">0 PLU</span>
+          </div>
+          <textarea
+            id="listPlusTextarea"
+            rows="5"
+            oninput="updateFormPluCounter()"
+            placeholder="Tempel atau ketik kode PLU dipisah baris baru, koma, atau spasi..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold mono text-slate-900 focus:outline-none focus:bg-white focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="showPluModalListView()"
+            class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onclick="savePluListForm()"
+            class="flex-1 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold text-xs shadow-md shadow-sky-500/20 transition cursor-pointer"
+          >
+            Simpan Daftar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: DETAIL MUTASI ASLI SERVER
+       ===================================================================== -->
+  <div id="detailModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="detailModalTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Detail Mutasi</h3>
+          <p id="detailModalSub" class="text-xs text-slate-500 mono">-</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeDetailModal()"
+          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer shrink-0"
+        >
+          ×
+        </button>
+      </div>
+      <div class="p-5 max-h-[72vh] overflow-y-auto">
+        <div id="detailModalBody" class="mutation-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl border border-white/15 flex items-center gap-2 max-w-sm">
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PERMANENTLY HARDCODED CLOUDFLARE WORKER PROXY URL (PROJECT 3: CHECK OH)
+    // =========================================================================
+    const WORKER_URL = "https://cek-oh.dandobrando26.workers.dev";
+    const OH_BATCH_SIZE = 5;
+
+    const state = {
+      storeId: "",
+      storeName: "",
+      pluDescMap: new Map(), // Kamus PLU -> Nama Produk asli dari API Planogram toko
+      periode1: "",
+      periode2: "",
+      customDateActive: false,
+      selectedListId: null,
+      editingListId: null,
+      results: [], // [{ plu, description, oh, periodeUsed, headers, rows, rawFallbackText }]
+      lockedStrategy: null, // { id, p1, p2 }
+      sortKey: null, // "plu" | "description" | "oh"
+      sortDir: "asc",
+      abortController: null,
+      fetchRunId: 0,
+    };
+
+    // =========================================================================
+    // NULL-SAFE DOM HELPERS
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function setText(id, text) {
+      const el = $(id);
+      if (el) el.textContent = text;
+    }
+
+    function setHtml(id, html) {
+      const el = $(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function toggleClass(id, cls, force) {
+      const el = $(id);
+      if (el) el.classList.toggle(cls, force);
+    }
+
+    function setDisabled(id, disabled) {
+      const el = $(id);
+      if (el) el.disabled = Boolean(disabled);
+    }
+
+    function setStyle(id, prop, val) {
+      const el = $(id);
+      if (el) el.style[prop] = val;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      setText("toastMessage", msg);
+      toggleClass("toastBox", "hidden", false);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toggleClass("toastBox", "hidden", true), 3200);
+    }
+
+    // =========================================================================
+    // WIB (Asia/Jakarta, UTC+7) DATE HELPERS
+    // =========================================================================
+    function getWibDateParts(daysOffset = 0) {
+      const target = new Date(Date.now() + daysOffset * 86400000);
+      try {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Jakarta",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        }).formatToParts(target);
+        const dd = parts.find((p) => p.type === "day")?.value || "01";
+        const mm = parts.find((p) => p.type === "month")?.value || "01";
+        const yyyy = parts.find((p) => p.type === "year")?.value || "2026";
+        return { dd, mm, yyyy, dmy: `${dd}-${mm}-${yyyy}`, ymd: `${yyyy}-${mm}-${dd}` };
+      } catch (_) {
+        const dd = String(target.getDate()).padStart(2, "0");
+        const mm = String(target.getMonth() + 1).padStart(2, "0");
+        const yyyy = String(target.getFullYear());
+        return { dd, mm, yyyy, dmy: `${dd}-${mm}-${yyyy}`, ymd: `${yyyy}-${mm}-${dd}` };
+      }
+    }
+
+    function ymdToDmy(ymd) {
+      if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return "";
+      const [y, m, d] = ymd.split("-");
+      return `${d}-${m}-${y}`;
+    }
+
+    function getRealtimeStrategies() {
+      const today = getWibDateParts(0).dmy;
+      const yesterday = getWibDateParts(-1).dmy;
+      const hMinus2 = getWibDateParts(-2).dmy;
+      return [
+        { id: "today", p1: today, p2: today },
+        { id: "yest_today", p1: yesterday, p2: today },
+        { id: "yesterday", p1: yesterday, p2: yesterday },
+        { id: "h2_today", p1: hMinus2, p2: today },
+      ];
+    }
+
+    function updatePeriodeDisplay() {
+      const suffix = state.customDateActive ? "" : " (Realtime WIB)";
+      setText("periodeDisplayText", `Periode: ${state.periode1} s/d ${state.periode2}${suffix}`);
+    }
+
+    function toggleDateEditor() {
+      const wrap = $("dateEditorWrap");
+      if (!wrap) return;
+      wrap.classList.toggle("hidden");
+    }
+
+    function onCustomDateChange() {
+      const fromEl = $("dateFromInput");
+      const toEl = $("dateToInput");
+      const p1 = ymdToDmy(fromEl ? fromEl.value : "");
+      const p2 = ymdToDmy(toEl ? toEl.value : "");
+      if (p1 && p2) {
+        state.periode1 = p1;
+        state.periode2 = p2;
+        state.customDateActive = true;
+        state.lockedStrategy = null;
+        updatePeriodeDisplay();
+      }
+    }
+
+    // =========================================================================
+    // DESCRIPTION VALIDATION & PLANOGRAM PLU DICTIONARY
+    // =========================================================================
+    function cleanCellText(el) {
+      return (el ? el.textContent : "").replace(/\s+/g, " ").trim();
+    }
+
+    function cleanProductDescription(val) {
+      let s = String(val ?? "").replace(/\s+/g, " ").trim();
+      if (!s || s === "-") return "";
+      // Hapus deretan angka kolom mutasi di belakang nama produk (misal: "17 0 0 0 0 17 0")
+      s = s.replace(/(?:\s+-?\d+(?:[.,]\d+)?){2,}\s*$/, "").trim();
+      // Hapus potongan label header jika ikut terbawa
+      s = s.split(/\b(?:periode|tanggal|halaman|cetak|toko)\b/i)[0].trim();
+      // Hapus tanda pemisah sisa di awal/akhir
+      s = s.replace(/^[:\-–/]+\s*/, "").replace(/\s*[:\-–/]+$/, "").trim();
+      return s;
+    }
+
+    function isValidDescription(val) {
+      const s = cleanProductDescription(val);
+      if (!s || s === "-" || s.length < 2 || s.length > 110) return false;
+      // Reject pure numbers, punctuation, or dates
+      if (/^[\d\s.,:/\-()]+$/.test(s)) return false;
+      if (/^\d{1,2}[-/\s](?:\d{1,2}|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[-/\s]\d{2,4}$/i.test(s)) return false;
+      // Reject report header labels, titles, and store names
+      if (/^(periode|tanggal|tgl|toko|store|halaman|page|cetak|dicetak|class|nomor\s*rak|rak|saldo|saldo\s*awal|saldo\s*akhir|mutasi|total|grand\s*total|keterangan|plu|barcode|description|descp|deskripsi|nama\s*barang|qty|oh|posisi|oos|lubang|shelve)$/i.test(s)) return false;
+      if (/^(laporan\s+posisi|posisi\s+mutasi|pt\.?\s*sumber\s*alfaria|alfamart\b|page\s+\d|halaman\s*:)/i.test(s)) return false;
+      return /[A-Za-z]{2,}/.test(s);
+    }
+
+    function registerPluDesc(plu, desc) {
+      const cleanPlu = String(plu ?? "").replace(/[^\d]/g, "").trim();
+      const cleanDesc = cleanProductDescription(desc);
+      if (!cleanPlu || cleanPlu.length < 3 || cleanPlu.length > 8) return;
+      if (!isValidDescription(cleanDesc)) return;
+
+      state.pluDescMap.set(cleanPlu, cleanDesc);
+      const noLeadingZero = String(Number(cleanPlu));
+      if (noLeadingZero && noLeadingZero !== "NaN") {
+        state.pluDescMap.set(noLeadingZero, cleanDesc);
+      }
+    }
+
+    function lookupPluDesc(plu) {
+      const cleanPlu = String(plu ?? "").replace(/[^\d]/g, "").trim();
+      if (!cleanPlu) return "";
+      const direct = state.pluDescMap.get(cleanPlu);
+      if (direct) return direct;
+      const noZero = String(Number(cleanPlu));
+      return (noZero && noZero !== "NaN" ? state.pluDescMap.get(noZero) : "") || "";
+    }
+
+    function expandRowCells(tr) {
+      const cells = Array.from(tr.children).filter((el) => el.tagName === "TD" || el.tagName === "TH");
+      const expanded = [];
+      cells.forEach((cell) => {
+        const text = cleanCellText(cell);
+        const colspan = Math.max(1, parseInt(cell.getAttribute("colspan") || "1", 10) || 1);
+        expanded.push(text);
+        for (let i = 1; i < colspan; i++) expanded.push("");
+      });
+      return { rawTexts: cells.map((c) => cleanCellText(c)), expanded };
+    }
+
+    function buildPluDescMapFromPlanogram(rawText) {
+      state.pluDescMap = new Map();
+      const trimmed = (rawText || "").trim();
+      if (!trimmed) return;
+
+      // 1. JSON Format
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        try {
+          const json = JSON.parse(trimmed);
+          const scanObj = (node) => {
+            if (!node) return;
+            if (Array.isArray(node)) {
+              node.forEach(scanObj);
+              return;
+            }
+            if (typeof node === "object") {
+              const lower = {};
+              Object.keys(node).forEach((k) => { lower[k.toLowerCase()] = node[k]; });
+              const plu = lower.plu || lower.prdcd || lower.kode_plu || lower.item_code;
+              const desc =
+                lower.description || lower.descp || lower.desc ||
+                lower.nama_barang || lower.namabarang || lower.nama_produk ||
+                lower.product_name || lower.item_name || lower.nama;
+              if (plu && desc) registerPluDesc(plu, desc);
+              Object.values(node).forEach((v) => {
+                if (v && typeof v === "object") scanObj(v);
+              });
+            }
+          };
+          scanObj(json);
+          if (state.pluDescMap.size > 0) return;
+        } catch (_) {}
+      }
+
+      // 2. HTML Format (JasperReports / Alfastore Planogram)
+      if (/<(?:html|body|table|tr|div|span|td)/i.test(trimmed)) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(trimmed, "text/html");
+          const trs = Array.from(doc.querySelectorAll("tr"));
+
+          let pluCol = -1;
+          let descCol = -1;
+
+          for (const tr of trs) {
+            const { rawTexts, expanded } = expandRowCells(tr);
+            const nonEmpty = rawTexts.filter(Boolean);
+            if (nonEmpty.length < 2) continue;
+
+            // Detect header row for grid-based extraction
+            const lowerExp = expanded.map((t) => t.toLowerCase());
+            const hdrPlu = lowerExp.findIndex((t) => t === "plu" || /\bplu\b/.test(t));
+            const hdrDesc = lowerExp.findIndex((t) => /(description|descp|deskripsi|nama\s*barang|nama\s*produk)/.test(t));
+            if (hdrPlu !== -1 && hdrDesc !== -1) {
+              pluCol = hdrPlu;
+              descCol = hdrDesc;
+              continue;
+            }
+
+            // Strategy 2A: Grid-mapped columns
+            if (pluCol !== -1 && descCol !== -1) {
+              const pVal = (expanded[pluCol] || "").replace(/[^\d]/g, "");
+              const dVal = (expanded[descCol] || "").trim();
+              if (/^\d{4,7}$/.test(pVal) && isValidDescription(dVal)) {
+                registerPluDesc(pVal, dVal);
+                continue;
+              }
+            }
+
+            // Strategy 2B: Anchor PLU (4-7 digits) + Barcode (8-14 digits) + Description
+            const anchorIdx = nonEmpty.findIndex((val, i) => /^\d{4,7}$/.test(val) && /^\d{8,14}$/.test(nonEmpty[i + 1] || ""));
+            if (anchorIdx !== -1) {
+              const plu = nonEmpty[anchorIdx];
+              const descCand = nonEmpty.slice(anchorIdx + 2).find((c) => isValidDescription(c));
+              if (descCand) {
+                registerPluDesc(plu, descCand);
+                continue;
+              }
+            }
+
+            // Strategy 2C: Anchor PLU (4-7 digits) followed directly by Description
+            const pluIdx = nonEmpty.findIndex((val) => /^\d{4,7}$/.test(val));
+            if (pluIdx !== -1 && nonEmpty[pluIdx + 1] && isValidDescription(nonEmpty[pluIdx + 1])) {
+              registerPluDesc(nonEmpty[pluIdx], nonEmpty[pluIdx + 1]);
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 3. Plain Text Fallback
+      const plainRe = /\b(\d{4,7})\s+\d{8,14}\s+([A-Z0-9][A-Z0-9\s/.,&()+'"-]{2,70})/gi;
+      let m;
+      while ((m = plainRe.exec(trimmed)) !== null) {
+        const cleaned = m[2].replace(/\s+\d{1,3}(?:\.\d+)?(?:\s+\d{1,3}(?:\.\d+)?)*\s*$/, "").trim();
+        registerPluDesc(m[1], cleaned);
+      }
+    }
+
+    // =========================================================================
+    // SCREEN 1: LOGIN & REAL STORE NAME EXTRACTION
+    // =========================================================================
+    function extractRealStoreName(rawText, storeId) {
+      const trimmed = (rawText || "").trim();
+      if (!trimmed) return "";
+
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        try {
+          const json = JSON.parse(trimmed);
+          const root = json.data || json.result || json;
+          const obj = Array.isArray(root) ? root[0] : root;
+          if (obj && typeof obj === "object") {
+            const lower = {};
+            Object.keys(obj).forEach((k) => { lower[k.toLowerCase()] = obj[k]; });
+            const cand = lower.storename || lower.namatoko || lower.nama_toko || lower.toko || lower.store_name;
+            if (cand && String(cand).trim()) return String(cand).trim();
+          }
+        } catch (_) {}
+      }
+
+      if (/<(?:html|body|table|tr|div|span|td)/i.test(trimmed)) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(trimmed, "text/html");
+          const trs = Array.from(doc.querySelectorAll("tr")).slice(0, 30);
+
+          for (const tr of trs) {
+            const cells = Array.from(tr.children)
+              .filter((c) => c.tagName === "TD" || c.tagName === "TH")
+              .map((c) => cleanCellText(c))
+              .filter(Boolean);
+            if (!cells.length) continue;
+
+            for (let i = 0; i < cells.length; i++) {
+              const cell = cells[i];
+              if (/^(?:toko|store|cabang\/toko)\s*:?$/i.test(cell)) {
+                const val = cells[i + 1] === ":" ? cells[i + 2] : cells[i + 1];
+                if (val && !/^(cetak|halaman|periode|class)/i.test(val)) {
+                  return val.replace(/^:\s*/, "").trim();
+                }
+              } else if (/^(?:toko|store)\s*:/i.test(cell)) {
+                const val = cell.replace(/^(?:toko|store)\s*:\s*/i, "").trim();
+                if (val) return val;
+              }
+            }
+          }
+
+          const bodyText = (doc.body ? doc.body.innerText || doc.body.textContent : "") || "";
+          const lines = bodyText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          for (const line of lines.slice(0, 30)) {
+            if (/^toko\s*[:\-]/i.test(line)) {
+              const val = line.replace(/^toko\s*[:\-]\s*/i, "").trim();
+              if (val) return val;
+            }
+            if (/alfamart/i.test(line) && line.length < 110) return line;
+          }
+        } catch (_) {}
+      }
+
+      const mPlain = trimmed.match(/(?:toko|store)\s*[:\-]\s*([^\r\n]+)/i);
+      if (mPlain && mPlain[1].trim()) return mPlain[1].trim();
+
+      return "";
+    }
+
+    function formatStoreHeaderLabel() {
+      if (!state.storeName || state.storeName.toUpperCase() === state.storeId.toUpperCase()) {
+        return state.storeId;
+      }
+      if (state.storeName.toUpperCase().startsWith(state.storeId.toUpperCase())) {
+        return state.storeName;
+      }
+      return `${state.storeId} - ${state.storeName}`;
+    }
+
+    function syncStoreIdentityUI() {
+      const fullLabel = formatStoreHeaderLabel();
+      setText("headerStoreCodePill", state.storeId);
+      setText("headerStoreFullText", fullLabel);
+      setText("cardStoreFullText", fullLabel);
+    }
+
+    async function handleLogin(e) {
+      if (e) e.preventDefault();
+      const inputEl = $("loginStoreInput");
+      const storeId = (inputEl ? inputEl.value : "").trim().toUpperCase();
+
+      if (!storeId) {
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      toggleClass("loginErrorText", "hidden", true);
+      setDisabled("loginSubmitBtn", true);
+      toggleClass("loginSpinner", "hidden", false);
+      setText("loginBtnText", "Menghubungkan ke server...");
+
+      // Strictly reset all previous store state
+      cancelActiveFetch();
+      state.storeId = storeId;
+      state.storeName = "";
+      state.pluDescMap = new Map();
+      state.selectedListId = null;
+      state.results = [];
+      state.lockedStrategy = null;
+      state.customDateActive = false;
+
+      const today = getWibDateParts(0);
+      state.periode1 = today.dmy;
+      state.periode2 = today.dmy;
+
+      try {
+        const res = await fetch(`${WORKER_URL}/?type=planogram&storeId=${encodeURIComponent(storeId)}`, { method: "GET" });
+        if (res.ok) {
+          const rawText = await res.text();
+          state.storeName = extractRealStoreName(rawText, storeId);
+          buildPluDescMapFromPlanogram(rawText);
+        }
+
+        // Sync Screen 2 UI
+        syncStoreIdentityUI();
+
+        const fromEl = $("dateFromInput");
+        const toEl = $("dateToInput");
+        if (fromEl) fromEl.value = today.ymd;
+        if (toEl) toEl.value = today.ymd;
+        updatePeriodeDisplay();
+
+        const manualInput = $("manualPluInput");
+        if (manualInput) manualInput.value = "";
+        const searchInput = $("multiSearchInput");
+        if (searchInput) searchInput.value = "";
+
+        clearSelectedPluList();
+        toggleClass("resultsSection", "hidden", true);
+        toggleClass("dateEditorWrap", "hidden", true);
+
+        // Transition to Screen 2
+        toggleClass("loginView", "hidden", true);
+        toggleClass("dashboardView", "hidden", false);
+
+        showToast(`Terhubung ke ${formatStoreHeaderLabel()}`);
+      } catch (err) {
+        setText("loginErrorText", "Gagal terhubung ke server Alfastore. Periksa koneksi internet Anda.");
+        toggleClass("loginErrorText", "hidden", false);
+      } finally {
+        setDisabled("loginSubmitBtn", false);
+        toggleClass("loginSpinner", "hidden", true);
+        setText("loginBtnText", "Masuk →");
+      }
+    }
+
+    function handleSwitchStore() {
+      cancelActiveFetch();
+      state.storeId = "";
+      state.storeName = "";
+      state.pluDescMap = new Map();
+      state.selectedListId = null;
+      state.results = [];
+      state.lockedStrategy = null;
+
+      const loginInput = $("loginStoreInput");
+      if (loginInput) loginInput.value = "";
+      toggleClass("loginErrorText", "hidden", true);
+
+      toggleClass("dashboardView", "hidden", true);
+      toggleClass("loginView", "hidden", false);
+      if (loginInput) setTimeout(() => loginInput.focus(), 50);
+    }
+
+    // =========================================================================
+    // PER-STORE PLU LIST MANAGEMENT (localStorage)
+    // =========================================================================
+    function getStorageKey() {
+      return `check_oh_plu_lists_${state.storeId}`;
+    }
+
+    function loadStorePluLists() {
+      if (!state.storeId) return [];
+      try {
+        const raw = localStorage.getItem(getStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveStorePluLists(lists) {
+      if (!state.storeId) return;
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(lists));
+      } catch (_) {
+        showToast("Gagal menyimpan daftar ke penyimpanan browser.");
+      }
+    }
+
+    function parsePluTokens(text) {
+      const rawTokens = String(text || "")
+        .split(/[\s,;\n\r\t]+/)
+        .map((t) => t.replace(/[^\d]/g, "").trim())
+        .filter((t) => t.length >= 3 && t.length <= 8);
+      return Array.from(new Set(rawTokens));
+    }
+
+    function openPluListModal() {
+      showPluModalListView();
+      toggleClass("pluListModal", "hidden", false);
+      toggleClass("pluListModal", "flex", true);
+    }
+
+    function closePluListModal() {
+      toggleClass("pluListModal", "hidden", true);
+      toggleClass("pluListModal", "flex", false);
+    }
+
+    function showPluModalListView() {
+      state.editingListId = null;
+      setText("pluModalTitle", "Pilih Daftar Tabel");
+      toggleClass("pluModalFormView", "hidden", true);
+      toggleClass("pluModalListView", "hidden", false);
+      renderPluListsInModal();
+    }
+
+    function renderPluListsInModal() {
+      const lists = loadStorePluLists();
+      if (!lists.length) {
+        setHtml(
+          "pluListsContainer",
+          `<p class="text-center text-sm font-semibold text-sky-600 py-5">Belum ada daftar. Buat daftar baru di bawah.</p>`
+        );
+        return;
+      }
+
+      const html = lists
+        .map((list) => {
+          const isSelected = list.id === state.selectedListId;
+          return `
+            <div class="p-3.5 rounded-2xl border ${isSelected ? "border-sky-500 bg-sky-50/70" : "border-slate-200 bg-slate-50/60"} flex items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onclick="selectPluList('${escapeHtml(list.id)}')"
+                class="flex-1 text-left min-w-0 cursor-pointer"
+              >
+                <p class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(list.name)}</p>
+                <p class="text-xs text-sky-600 font-bold mt-0.5">${list.plus.length} PLU tersimpan</p>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="openPluListForm('${escapeHtml(list.id)}')"
+                  title="Edit daftar"
+                  class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-slate-200 text-slate-600 hover:text-sky-700 text-xs font-bold transition cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onclick="deletePluList('${escapeHtml(list.id)}')"
+                  title="Hapus daftar"
+                  class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 text-slate-500 hover:text-rose-600 text-xs font-bold transition cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      setHtml("pluListsContainer", html);
+    }
+
+    function openPluListForm(listId) {
+      state.editingListId = listId;
+      const nameInput = $("listNameInput");
+      const plusArea = $("listPlusTextarea");
+
+      if (listId) {
+        const list = loadStorePluLists().find((l) => l.id === listId);
+        setText("pluModalTitle", "Edit Daftar PLU");
+        if (nameInput) nameInput.value = list ? list.name : "";
+        if (plusArea) plusArea.value = list ? list.plus.join("\n") : "";
+      } else {
+        setText("pluModalTitle", "Buat Daftar Baru");
+        if (nameInput) nameInput.value = "";
+        if (plusArea) plusArea.value = "";
+      }
+
+      updateFormPluCounter();
+      toggleClass("pluModalListView", "hidden", true);
+      toggleClass("pluModalFormView", "hidden", false);
+      if (nameInput) setTimeout(() => nameInput.focus(), 30);
+    }
+
+    function updateFormPluCounter() {
+      const plusArea = $("listPlusTextarea");
+      const plus = parsePluTokens(plusArea ? plusArea.value : "");
+      setText("formPluCounter", `${plus.length} PLU`);
+    }
+
+    function savePluListForm() {
+      const nameInput = $("listNameInput");
+      const plusArea = $("listPlusTextarea");
+      const name = (nameInput ? nameInput.value : "").trim();
+      const plus = parsePluTokens(plusArea ? plusArea.value : "");
+
+      if (!name) {
+        showToast("Nama daftar wajib diisi.");
+        if (nameInput) nameInput.focus();
+        return;
+      }
+      if (!plus.length) {
+        showToast("Masukkan minimal 1 kode PLU yang valid.");
+        if (plusArea) plusArea.focus();
+        return;
+      }
+
+      const lists = loadStorePluLists();
+      let savedId = state.editingListId;
+
+      if (state.editingListId) {
+        const idx = lists.findIndex((l) => l.id === state.editingListId);
+        if (idx !== -1) {
+          lists[idx] = { ...lists[idx], name, plus };
+        }
+      } else {
+        savedId = `list_${Date.now()}`;
+        lists.unshift({ id: savedId, name, plus });
+      }
+
+      saveStorePluLists(lists);
+      selectPluList(savedId);
+      showToast(`Daftar "${name}" (${plus.length} PLU) tersimpan.`);
+    }
+
+    function deletePluList(listId) {
+      const lists = loadStorePluLists().filter((l) => l.id !== listId);
+      saveStorePluLists(lists);
+      if (state.selectedListId === listId) {
+        clearSelectedPluList();
+      }
+      renderPluListsInModal();
+      showToast("Daftar PLU dihapus.");
+    }
+
+    function selectPluList(listId) {
+      const list = loadStorePluLists().find((l) => l.id === listId);
+      if (!list) return;
+
+      state.selectedListId = list.id;
+      setText("selectedListName", list.name);
+      setText("selectedListCount", `${list.plus.length} PLU`);
+
+      const previewSlice = list.plus.slice(0, 12);
+      const extraCount = list.plus.length - previewSlice.length;
+      let previewHtml = previewSlice
+        .map((p) => `<span class="px-2 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-800 text-[11px] font-bold mono">${escapeHtml(p)}</span>`)
+        .join("");
+      if (extraCount > 0) {
+        previewHtml += `<span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-700 text-[11px] font-bold">+${extraCount} lainnya</span>`;
+      }
+      setHtml("selectedListPreview", previewHtml);
+
+      toggleClass("selectedListBanner", "hidden", false);
+      closePluListModal();
+    }
+
+    function clearSelectedPluList() {
+      state.selectedListId = null;
+      toggleClass("selectedListBanner", "hidden", true);
+    }
+
+    // =========================================================================
+    // REAL-TIME OH & MUTATION PARSER (4-LAYER DESCRIPTION EXTRACTION)
+    // =========================================================================
+    function extractStrictNumber(val) {
+      if (typeof val === "number" && Number.isFinite(val)) return Math.round(val);
+      const s = String(val ?? "").trim();
+      if (!s || s === "-" || s === "null" || s === "undefined") return null;
+      if (/^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}$/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return null;
+      if (/^\d{8,}$/.test(s.replace(/\s+/g, ""))) return null;
+
+      let norm = s.replace(/\s+/g, "");
+      if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(norm)) {
+        norm = norm.replace(/\./g, "").replace(",", ".");
+      } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(norm)) {
+        norm = norm.replace(/,/g, "");
+      } else if (/^-?\d+,\d+$/.test(norm)) {
+        norm = norm.replace(",", ".");
+      }
+
+      if (!/^-?\d+(\.\d+)?$/.test(norm)) return null;
+      const num = parseFloat(norm);
+      return Number.isFinite(num) ? Math.round(num) : null;
+    }
+
+    function stripPluPrefixForDesc(text, plu) {
+      const clean = String(text || "").replace(/\s+/g, " ").trim();
+      if (!clean) return "";
+      const stripped = clean
+        .replace(/^plu\s*[:\-/]?\s*/i, "")
+        .replace(new RegExp(`^0*${plu}\\b\\s*[-–/:]*\\s*`, "i"), "")
+        .replace(/^[-–/:]+\s*/, "")
+        .trim();
+      const finalDesc = cleanProductDescription(stripped);
+      return isValidDescription(finalDesc) ? finalDesc : "";
+    }
+
+    function extractDescriptionFromMutationDoc(doc, plu) {
+      const trs = Array.from(doc.querySelectorAll("tr"));
+      const pluNumStr = String(Number(plu));
+      const pluMatchRe = new RegExp(`(?:^|\\b)0*(?:${plu}|${pluNumStr})(?:\\b|$)`);
+
+      // Layer 1A & 1B: Scan header & top rows (first 45 rows)
+      for (const tr of trs.slice(0, 45)) {
+        const cells = Array.from(tr.children)
+          .filter((c) => c.tagName === "TD" || c.tagName === "TH")
+          .map((c) => cleanCellText(c))
+          .filter(Boolean);
+        if (!cells.length) continue;
+
+        for (let i = 0; i < cells.length; i++) {
+          const cell = cells[i];
+
+          // Case 1: Explicit label cell (Deskripsi / Description / Nama Barang / Desc / Produk / Item)
+          if (/^(?:deskripsi|description|descp|desc|nama\s*(?:barang|produk|item|plu)?|nm\.?\s*brg|produk|item|barang)\s*:?$/i.test(cell)) {
+            const nextVal = cells[i + 1] === ":" ? cells[i + 2] : cells[i + 1];
+            const cleaned = stripPluPrefixForDesc(nextVal, plu) || cleanProductDescription(nextVal);
+            if (isValidDescription(cleaned)) return cleaned;
+          } else if (/^(?:deskripsi|description|descp|desc|nama\s*(?:barang|produk|item|plu)?|nm\.?\s*brg)\s*:/i.test(cell)) {
+            const afterColon = cell.replace(/^[^:]+:\s*/, "").trim();
+            const cleaned = stripPluPrefixForDesc(afterColon, plu) || cleanProductDescription(afterColon);
+            if (isValidDescription(cleaned)) return cleaned;
+          }
+
+          // Case 2: Cell contains the exact PLU number (e.g. "109202 - NAMA ITEM", "PLU : 109202", or "109202")
+          if (pluMatchRe.test(cell) && !/^\d{8,}$/.test(cell.replace(/\s+/g, ""))) {
+            // 2a. Check if description is inside the SAME cell after PLU
+            const sameCellDesc = stripPluPrefixForDesc(cell, plu);
+            if (sameCellDesc) return sameCellDesc;
+
+            // 2b. Check subsequent cells on the SAME <tr>
+            for (let j = i + 1; j < cells.length; j++) {
+              const cand = cells[j];
+              if (!cand || cand === ":" || cand === "-" || cand === "/") continue;
+              if (/^(?:periode|tanggal|tgl|halaman|page|cetak|toko|store|class)\b/i.test(cand)) break;
+              const cleaned = stripPluPrefixForDesc(cand, plu) || cleanProductDescription(cand);
+              if (isValidDescription(cleaned)) return cleaned;
+            }
+          }
+
+          // Case 3: Label "PLU" or "PLU / Nama" in cell[i], followed by PLU and/or Description
+          if (/^plu(?:\s*[/\-]\s*(?:nama|desc|deskripsi|barang))?\s*:?$/i.test(cell)) {
+            for (let j = i + 1; j < cells.length; j++) {
+              const cand = cells[j];
+              if (!cand || cand === ":" || cand === "-" || cand === "/") continue;
+              if (/^(?:periode|tanggal|tgl|halaman|page|cetak|toko|store|class)\b/i.test(cand)) break;
+              const cleaned = stripPluPrefixForDesc(cand, plu);
+              if (cleaned) return cleaned;
+            }
+          }
+        }
+
+        // Case 4: Joined row text pattern (cells separated by space, trailing mutation numbers stripped)
+        const rowLine = cells.join(" ").trim();
+        const mRowPlu = rowLine.match(new RegExp(`\\b0*${plu}\\b\\s*[-–/:]?\\s*([A-Z0-9][A-Z0-9\\s/.&()'+-]{2,80})`, "i"));
+        if (mRowPlu) {
+          const cand = cleanProductDescription(mRowPlu[1]);
+          if (isValidDescription(cand)) return cand;
+        }
+      }
+
+      return "";
+    }
+
+    function parseMutationResponse(rawText, plu, storeId) {
+      const result = {
+        plu,
+        description: "-",
+        oh: null,
+        headers: [],
+        rows: [],
+        rawFallbackText: "",
+        detectedStoreName: "",
+      };
+
+      const applyDescFallback = () => {
+        const cleaned = cleanProductDescription(result.description);
+        if (isValidDescription(cleaned)) {
+          result.description = cleaned;
+        } else {
+          const fromPlanogram = cleanProductDescription(lookupPluDesc(plu));
+          result.description = isValidDescription(fromPlanogram) ? fromPlanogram : "-";
+        }
+        return result;
+      };
+
+      const trimmed = (rawText || "").trim();
+      if (!trimmed) return applyDescFallback();
+
+      // 1. JSON Format
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        try {
+          const json = JSON.parse(trimmed);
+          const arr = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : [json.data || json]);
+          const validRows = arr.filter((r) => r && typeof r === "object");
+
+          if (validRows.length) {
+            const keys = Object.keys(validRows[0]);
+            result.headers = keys;
+            result.rows = validRows.map((obj) => keys.map((k) => String(obj[k] ?? "")));
+
+            const last = validRows[validRows.length - 1];
+            const lower = {};
+            Object.keys(last).forEach((k) => { lower[k.toLowerCase()] = last[k]; });
+
+            const jsonDesc =
+              lower.description || lower.desc || lower.descp ||
+              lower.nama_barang || lower.namabarang || lower.nama_produk ||
+              lower.product_name || lower.item_name || lower.plu_name || "";
+            if (isValidDescription(jsonDesc)) {
+              result.description = String(jsonDesc).trim();
+            }
+
+            result.oh = extractStrictNumber(
+              lower.oh ?? lower.saldo_akhir ?? lower.saldoakhir ??
+              lower.qty_akhir ?? lower.stok_akhir ?? lower.akhir
+            );
+          }
+          return applyDescFallback();
+        } catch (_) {}
+      }
+
+      // 2. HTML Format (JasperReports / Alfastore with spacer tds & colspans)
+      if (/<(?:html|body|table|tr|div|span|td)/i.test(trimmed)) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(trimmed, "text/html");
+          const fullText = (doc.body ? doc.body.innerText || doc.body.textContent : "") || "";
+
+          result.detectedStoreName = extractRealStoreName(trimmed, storeId);
+
+          // 2A. Robust multi-pattern description extraction from HTML structure
+          const headerDesc = extractDescriptionFromMutationDoc(doc, plu);
+          if (isValidDescription(headerDesc)) {
+            result.description = headerDesc;
+          }
+
+          // 2B. Direct text match for OH if present
+          const mDirectOh = fullText.match(/(?:saldo\s*akhir|stok\s*akhir|stock\s*akhir|qty\s*akhir|posisi\s*akhir|on\s*hand|\boh\b)\s*[:=]\s*(-?\d[\d.,]*)/i);
+          if (mDirectOh) {
+            const num = extractStrictNumber(mDirectOh[1]);
+            if (num !== null) result.oh = num;
+          }
+
+          // 2C. Extract mutation table & OH value
+          const tables = Array.from(doc.querySelectorAll("table"));
+          let lastMappedOh = null;
+          let lastFallbackOh = null;
+
+          for (const table of tables) {
+            const trs = Array.from(table.querySelectorAll("tr"));
+            let ohRawIdx = -1;
+            let ohNonEmptyIdx = -1;
+            let descRawIdx = -1;
+            let activeHeaders = [];
+            let activeRows = [];
+
+            for (const tr of trs) {
+              const { rawTexts, expanded } = expandRowCells(tr);
+              const nonEmpty = rawTexts.filter(Boolean);
+              if (!nonEmpty.length) continue;
+
+              const joined = nonEmpty.join(" ").trim();
+              if (/^(halaman|page|cetak|dicetak|pt\.?\s*sumber)/i.test(joined)) continue;
+
+              // Detect table header row
+              const hdrOhRaw = expanded.findIndex((h) =>
+                /(saldo\s*akhir|stok\s*akhir|stock\s*akhir|qty\s*akhir|posisi\s*akhir|on\s*hand|\boh\b|\bakhir\b|\bsaldo\b)/i.test(h)
+              );
+              const hdrOhNE = nonEmpty.findIndex((h) =>
+                /(saldo\s*akhir|stok\s*akhir|stock\s*akhir|qty\s*akhir|posisi\s*akhir|on\s*hand|\boh\b|\bakhir\b|\bsaldo\b)/i.test(h)
+              );
+
+              if (hdrOhRaw !== -1 && nonEmpty.length >= 2 && nonEmpty.every((c) => extractStrictNumber(c) === null)) {
+                ohRawIdx = hdrOhRaw;
+                ohNonEmptyIdx = hdrOhNE;
+                descRawIdx = expanded.findIndex((h) => /(description|descp|deskripsi|nama\s*barang|nama\s*produk|nama\s*item|produk|barang)/i.test(h));
+                activeHeaders = nonEmpty;
+                continue;
+              }
+
+              // Extract data rows
+              if (ohRawIdx !== -1) {
+                let cand = ohRawIdx < expanded.length ? extractStrictNumber(expanded[ohRawIdx]) : null;
+                if (cand === null && ohNonEmptyIdx !== -1 && ohNonEmptyIdx < nonEmpty.length) {
+                  cand = extractStrictNumber(nonEmpty[ohNonEmptyIdx]);
+                }
+                if (cand !== null) {
+                  lastMappedOh = cand;
+                  activeRows.push(nonEmpty);
+                }
+
+                if (descRawIdx >= 0 && !isValidDescription(result.description) && isValidDescription(expanded[descRawIdx])) {
+                  result.description = expanded[descRawIdx].trim();
+                }
+              }
+
+              // Fallback numeric row detection
+              const numericCells = nonEmpty.map((c) => extractStrictNumber(c)).filter((n) => n !== null);
+              const hasDate = /\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b\d{1,2}[-\s](?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)/i.test(joined);
+              if ((hasDate && numericCells.length >= 1) || numericCells.length >= 3) {
+                lastFallbackOh = numericCells[numericCells.length - 1];
+                if (!activeHeaders.length && nonEmpty.length >= 3) {
+                  activeRows.push(nonEmpty);
+                }
+              }
+            }
+
+            if (activeRows.length) {
+              if (!activeHeaders.length) {
+                activeHeaders = activeRows[0].map((_, idx) => `KOLOM ${idx + 1}`);
+              }
+              result.headers = activeHeaders;
+              result.rows = activeRows;
+            }
+          }
+
+          if (lastMappedOh !== null) result.oh = lastMappedOh;
+          else if (result.oh === null && lastFallbackOh !== null) result.oh = lastFallbackOh;
+
+          if (!result.rows.length) {
+            result.rawFallbackText = fullText.trim();
+          }
+
+          return applyDescFallback();
+        } catch (_) {}
+      }
+
+      // 3. Plain Text Fallback
+      const mPlainPlu = trimmed.match(/PLU\s*:?\s*(\d{4,7})\s*[-–/]\s*([A-Z0-9][^\n\r]{2,80})/i);
+      if (mPlainPlu && isValidDescription(mPlainPlu[2])) {
+        result.description = mPlainPlu[2].trim();
+      } else {
+        const mPlainDesc = trimmed.match(/(?:Deskripsi|Description|Nama\s*Barang|Nama\s*Produk|Produk|Item|Desc)\s*:?\s*([A-Z0-9][^\n\r]{2,80})/i);
+        if (mPlainDesc && isValidDescription(mPlainDesc[1])) {
+          result.description = mPlainDesc[1].trim();
+        }
+      }
+
+      const mPlain = trimmed.match(/(?:saldo\s*akhir|stok\s*akhir|stock\s*akhir|qty\s*akhir|on\s*hand|\boh\b|akhir)\s*[:=\s]+(-?\d[\d.,]*)/i);
+      if (mPlain) result.oh = extractStrictNumber(mPlain[1]);
+      result.rawFallbackText = trimmed;
+      return applyDescFallback();
+    }
+
+    async function fetchOhWithStrategy(storeId, plu, strategy, signal) {
+      const url = `${WORKER_URL}/?type=oh&storeId=${encodeURIComponent(storeId)}&periode1=${encodeURIComponent(strategy.p1)}&periode2=${encodeURIComponent(strategy.p2)}&plu=${encodeURIComponent(plu)}`;
+      const res = await fetch(url, { method: "GET", signal });
+      if (!res.ok) return null;
+      const rawText = await res.text();
+      const parsed = parseMutationResponse(rawText, plu, storeId);
+      parsed.periodeUsed = `${strategy.p1} s/d ${strategy.p2}`;
+      return parsed;
+    }
+
+    async function fetchSinglePluSmart(storeId, plu, signal) {
+      const fallbackDesc = lookupPluDesc(plu) || "-";
+
+      if (state.customDateActive) {
+        const strat = { id: "custom", p1: state.periode1, p2: state.periode2 };
+        try {
+          const parsed = await fetchOhWithStrategy(storeId, plu, strat, signal);
+          if (parsed) return parsed;
+        } catch (err) {
+          if (err && err.name === "AbortError") throw err;
+        }
+        return { plu, description: fallbackDesc, oh: null, periodeUsed: `${strat.p1} s/d ${strat.p2}`, headers: [], rows: [], rawFallbackText: "" };
+      }
+
+      if (state.lockedStrategy) {
+        try {
+          const parsed = await fetchOhWithStrategy(storeId, plu, state.lockedStrategy, signal);
+          if (parsed && (parsed.oh !== null || parsed.rows.length > 0)) return parsed;
+        } catch (err) {
+          if (err && err.name === "AbortError") throw err;
+        }
+      }
+
+      const strategies = getRealtimeStrategies();
+      let lastParsed = null;
+
+      for (const strat of strategies) {
+        if (state.lockedStrategy && strat.id === state.lockedStrategy.id) continue;
+        try {
+          const parsed = await fetchOhWithStrategy(storeId, plu, strat, signal);
+          if (parsed) {
+            lastParsed = parsed;
+            if (parsed.detectedStoreName && (!state.storeName || state.storeName.toUpperCase() === state.storeId.toUpperCase())) {
+              state.storeName = parsed.detectedStoreName;
+              syncStoreIdentityUI();
+            }
+            if (parsed.oh !== null || parsed.rows.length > 0) {
+              state.lockedStrategy = strat;
+              return parsed;
+            }
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") throw err;
+        }
+      }
+
+      return lastParsed || {
+        plu,
+        description: fallbackDesc,
+        oh: null,
+        periodeUsed: `${state.periode1} s/d ${state.periode2}`,
+        headers: [],
+        rows: [],
+        rawFallbackText: "",
+      };
+    }
+
+    // =========================================================================
+    // BATCH FETCH ORCHESTRATOR
+    // =========================================================================
+    function cancelActiveFetch() {
+      if (state.abortController) {
+        try {
+          state.abortController.abort();
+        } catch (_) {}
+        state.abortController = null;
+      }
+      setDisabled("fetchDataBtn", false);
+      toggleClass("fetchBtnIcon", "hidden", false);
+      toggleClass("fetchBtnSpinner", "hidden", true);
+      setText("fetchBtnText", "AMBIL DATA");
+      toggleClass("cancelFetchBtn", "hidden", true);
+      toggleClass("progressSection", "hidden", true);
+    }
+
+    function handleCancelFetch() {
+      state.fetchRunId++;
+      cancelActiveFetch();
+      showToast("Penarikan data dibatalkan.");
+    }
+
+    function collectTargetPlus() {
+      const plus = [];
+      if (state.selectedListId) {
+        const list = loadStorePluLists().find((l) => l.id === state.selectedListId);
+        if (list && Array.isArray(list.plus)) plus.push(...list.plus);
+      }
+      const manualEl = $("manualPluInput");
+      const manualTokens = parsePluTokens(manualEl ? manualEl.value : "");
+      plus.push(...manualTokens);
+      return Array.from(new Set(plus));
+    }
+
+    async function handleFetchOhData() {
+      if (!state.storeId) return;
+
+      const targetPlus = collectTargetPlus();
+      if (!targetPlus.length) {
+        showToast("Pilih Daftar PLU atau masukkan kode PLU manual terlebih dahulu.");
+        const manualEl = $("manualPluInput");
+        if (manualEl) manualEl.focus();
+        return;
+      }
+
+      cancelActiveFetch();
+      const controller = new AbortController();
+      state.abortController = controller;
+      const runId = ++state.fetchRunId;
+      state.results = new Array(targetPlus.length);
+      state.lockedStrategy = null;
+
+      // Loading UI
+      setDisabled("fetchDataBtn", true);
+      toggleClass("fetchBtnIcon", "hidden", true);
+      toggleClass("fetchBtnSpinner", "hidden", false);
+      setText("fetchBtnText", "MEMPROSES...");
+      toggleClass("cancelFetchBtn", "hidden", false);
+      toggleClass("progressSection", "hidden", false);
+      setText("progressLabel", `Menarik data OH realtime (${targetPlus.length} PLU)...`);
+      setText("progressCount", `0 / ${targetPlus.length}`);
+      setStyle("progressBar", "width", "0%");
+
+      let completed = 0;
+      let startIdx = 0;
+
+      try {
+        // Probe first PLU alone to lock working date strategy
+        if (targetPlus.length > 1) {
+          try {
+            state.results[0] = await fetchSinglePluSmart(state.storeId, targetPlus[0], controller.signal);
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+            state.results[0] = { plu: targetPlus[0], description: lookupPluDesc(targetPlus[0]) || "-", oh: null, periodeUsed: `${state.periode1} s/d ${state.periode2}`, headers: [], rows: [], rawFallbackText: "" };
+          }
+          completed = 1;
+          startIdx = 1;
+          if (runId === state.fetchRunId && !controller.signal.aborted) {
+            const pct = Math.round((completed / targetPlus.length) * 100);
+            setStyle("progressBar", "width", `${pct}%`);
+            setText("progressCount", `${completed} / ${targetPlus.length}`);
+          }
+        }
+
+        // Parallel batches of 5
+        for (let i = startIdx; i < targetPlus.length; i += OH_BATCH_SIZE) {
+          if (runId !== state.fetchRunId || controller.signal.aborted) return;
+
+          const batch = targetPlus.slice(i, i + OH_BATCH_SIZE);
+          await Promise.all(
+            batch.map(async (plu, offset) => {
+              const idx = i + offset;
+              try {
+                state.results[idx] = await fetchSinglePluSmart(state.storeId, plu, controller.signal);
+              } catch (err) {
+                if (err && err.name === "AbortError") return;
+                state.results[idx] = { plu, description: lookupPluDesc(plu) || "-", oh: null, periodeUsed: `${state.periode1} s/d ${state.periode2}`, headers: [], rows: [], rawFallbackText: "" };
+              } finally {
+                completed++;
+                if (runId === state.fetchRunId && !controller.signal.aborted) {
+                  const pct = Math.round((completed / targetPlus.length) * 100);
+                  setStyle("progressBar", "width", `${pct}%`);
+                  setText("progressCount", `${completed} / ${targetPlus.length}`);
+                }
+              }
+            })
+          );
+        }
+
+        if (runId !== state.fetchRunId || controller.signal.aborted) return;
+
+        state.results = state.results.filter(Boolean);
+        renderResults();
+      } finally {
+        if (runId === state.fetchRunId) {
+          setDisabled("fetchDataBtn", false);
+          toggleClass("fetchBtnIcon", "hidden", false);
+          toggleClass("fetchBtnSpinner", "hidden", true);
+          setText("fetchBtnText", "AMBIL DATA");
+          toggleClass("cancelFetchBtn", "hidden", true);
+          setTimeout(() => {
+            if (runId === state.fetchRunId) toggleClass("progressSection", "hidden", true);
+          }, 900);
+        }
+      }
+    }
+
+    // =========================================================================
+    // RESULTS RENDERER (SINGLE-PLU & MULTI-PLU + DETAIL MODAL)
+    // =========================================================================
+    function buildMutationTableHtml(item) {
+      if (item.rows && item.rows.length > 0) {
+        const thead = item.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
+        const tbody = item.rows
+          .map((row) => `<tr>${row.map((c) => `<td class="mono">${escapeHtml(c)}</td>`).join("")}</tr>`)
+          .join("");
+        return `<table class="mutation-table"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table>`;
+      }
+      if (item.rawFallbackText) {
+        return `<pre class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs mono text-slate-700 whitespace-pre-wrap overflow-x-auto">${escapeHtml(item.rawFallbackText)}</pre>`;
+      }
+      return `<p class="text-sm text-slate-400 font-semibold text-center py-6">Tidak ada detail mutasi yang tercatat pada periode ini.</p>`;
+    }
+
+    function renderResults() {
+      toggleClass("resultsSection", "hidden", false);
+
+      const firstPeriod = state.results[0]?.periodeUsed || `${state.periode1} s/d ${state.periode2}`;
+      setText("activePeriodPill", `Periode Aktif: ${firstPeriod}`);
+
+      if (state.results.length === 1) {
+        toggleClass("multiResultWrap", "hidden", true);
+        toggleClass("singleResultWrap", "hidden", false);
+
+        const item = state.results[0];
+        setText("singlePluBadge", `PLU ${item.plu}`);
+        setText("singlePeriodeBadge", `Periode: ${item.periodeUsed}`);
+        setText("singleProductName", item.description && item.description !== "-" ? item.description : `PLU ${item.plu}`);
+
+        const ohBox = $("singleOhBox");
+        if (item.oh === null || item.oh === undefined) {
+          setText("singleOhValue", "-");
+          if (ohBox) ohBox.className = "px-6 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-500 text-center min-w-[125px] shrink-0";
+        } else if (item.oh > 0) {
+          setText("singleOhValue", String(item.oh));
+          if (ohBox) ohBox.className = "px-6 py-3.5 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-emerald-700 text-center min-w-[125px] shrink-0";
+        } else {
+          setText("singleOhValue", "0");
+          if (ohBox) ohBox.className = "px-6 py-3.5 rounded-2xl border-2 border-rose-300 bg-rose-50 text-rose-600 text-center min-w-[125px] shrink-0";
+        }
+
+        setHtml("singleMutationTableWrap", buildMutationTableHtml(item));
+      } else {
+        toggleClass("singleResultWrap", "hidden", true);
+        toggleClass("multiResultWrap", "hidden", false);
+
+        const total = state.results.length;
+        const avail = state.results.filter((r) => typeof r.oh === "number" && r.oh > 0).length;
+        const zero = state.results.filter((r) => r.oh === 0).length;
+        const missing = state.results.filter((r) => r.oh === null || r.oh === undefined).length;
+
+        setText("statTotalPlu", String(total));
+        setText("statAvailable", String(avail));
+        setText("statZero", String(zero));
+        setText("statMissing", String(missing));
+
+        renderMultiTable();
+      }
+    }
+
+    function toggleMultiSort(key) {
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      } else {
+        state.sortKey = key;
+        state.sortDir = "asc";
+      }
+      setText("sortIndPlu", state.sortKey === "plu" ? (state.sortDir === "asc" ? "↑" : "↓") : "↕");
+      setText("sortIndDesc", state.sortKey === "description" ? (state.sortDir === "asc" ? "↑" : "↓") : "↕");
+      setText("sortIndOh", state.sortKey === "oh" ? (state.sortDir === "asc" ? "↑" : "↓") : "↕");
+      renderMultiTable();
+    }
+
+    function renderMultiTable() {
+      const searchEl = $("multiSearchInput");
+      const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+
+      let list = state.results.map((item, origIdx) => ({ ...item, origIdx }));
+      if (q) {
+        list = list.filter(
+          (r) => r.plu.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q)
+        );
+      }
+
+      if (state.sortKey) {
+        const dir = state.sortDir === "asc" ? 1 : -1;
+        list.sort((a, b) => {
+          if (state.sortKey === "oh") {
+            const va = typeof a.oh === "number" ? a.oh : -999999;
+            const vb = typeof b.oh === "number" ? b.oh : -999999;
+            return (va - vb) * dir;
+          }
+          if (state.sortKey === "plu") {
+            return (Number(a.plu) - Number(b.plu)) * dir;
+          }
+          return String(a.description || "").localeCompare(String(b.description || "")) * dir;
+        });
+      }
+
+      if (!list.length) {
+        setHtml("multiTableBody", `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">Tidak ada hasil yang cocok.</td></tr>`);
+        return;
+      }
+
+      const html = list
+        .map((item, idx) => {
+          let ohPill = `<span class="inline-flex items-center justify-center min-w-[44px] px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-bold mono">-</span>`;
+          if (typeof item.oh === "number" && item.oh > 0) {
+            ohPill = `<span class="inline-flex items-center justify-center min-w-[44px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold mono">${item.oh}</span>`;
+          } else if (item.oh === 0) {
+            ohPill = `<span class="inline-flex items-center justify-center min-w-[44px] px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200 font-extrabold mono">0</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-sky-50/50 transition">
+              <td class="py-3 px-3 text-center font-bold text-slate-500 mono">${idx + 1}</td>
+              <td class="py-3 px-3 text-center font-extrabold text-slate-900 mono">${escapeHtml(item.plu)}</td>
+              <td class="py-3 px-3 text-left font-semibold text-slate-800">${escapeHtml(item.description || "-")}</td>
+              <td class="py-3 px-3 text-center">${ohPill}</td>
+              <td class="py-3 px-3 text-center text-xs text-slate-500 mono">${escapeHtml(item.periodeUsed)}</td>
+              <td class="no-print py-3 px-3 text-center">
+                <button
+                  type="button"
+                  onclick="openDetailModal(${item.origIdx})"
+                  class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition cursor-pointer"
+                >
+                  Detail Mutasi
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      setHtml("multiTableBody", html);
+    }
+
+    function openDetailModal(origIdx) {
+      const item = state.results[origIdx];
+      if (!item) return;
+
+      setText("detailModalTitle", `PLU ${item.plu} — ${item.description || "-"}`);
+      setText("detailModalSub", `Toko: ${formatStoreHeaderLabel()} | Periode: ${item.periodeUsed} | OH: ${item.oh ?? "-"}`);
+      setHtml("detailModalBody", buildMutationTableHtml(item));
+
+      toggleClass("detailModal", "hidden", false);
+      toggleClass("detailModal", "flex", true);
+    }
+
+    function closeDetailModal() {
+      toggleClass("detailModal", "hidden", true);
+      toggleClass("detailModal", "flex", false);
+    }
+
+    // =========================================================================
+    // EXPORT EXCEL (.XLSX) & PRINT / PDF
+    // =========================================================================
+    function exportExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("Library Excel belum termuat. Periksa koneksi internet.");
+        return;
+      }
+      if (!state.results.length) {
+        showToast("Belum ada data hasil untuk diekspor.");
+        return;
+      }
+
+      try {
+        const rows = state.results.map((item, idx) => ({
+          NO: idx + 1,
+          TOKO: formatStoreHeaderLabel(),
+          PLU: item.plu,
+          "DESKRIPSI PRODUK": item.description || "-",
+          OH: item.oh === null || item.oh === undefined ? "" : item.oh,
+          PERIODE: item.periodeUsed,
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Check_OH");
+
+        const fileName = `CHECK_OH_${state.storeId}_${getWibDateParts(0).dmy}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        showToast(`Excel berhasil diunduh: ${fileName}`);
+      } catch (_) {
+        showToast("Gagal membuat file Excel.");
+      }
+    }
+
+    function exportPrint() {
+      if (!state.results.length) {
+        showToast("Belum ada data hasil untuk dicetak.");
+        return;
+      }
+      setText("printStoreText", `Toko: ${formatStoreHeaderLabel()}`);
+      setText("printPeriodeText", `Periode: ${state.results[0]?.periodeUsed || `${state.periode1} s/d ${state.periode2}`}`);
+      setText("printCountText", `Total: ${state.results.length} PLU`);
+      try {
+        window.print();
+      } catch (_) {
+        showToast("Gagal membuka dialog cetak di tampilan ini.");
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    (function init() {
+      const loginForm = $("loginForm");
+      const loginInput = $("loginStoreInput");
+      const manualInput = $("manualPluInput");
+      const pluModal = $("pluListModal");
+      const detailModal = $("detailModal");
+
+      if (loginInput) {
+        loginInput.value = "";
+        loginInput.addEventListener("input", () => {
+          loginInput.value = loginInput.value.toUpperCase();
+        });
+      }
+
+      if (loginForm) {
+        loginForm.addEventListener("submit", handleLogin);
+      }
+
+      if (manualInput) {
+        manualInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleFetchOhData();
+          }
+        });
+      }
+
+      if (pluModal) {
+        pluModal.addEventListener("click", (e) => {
+          if (e.target === pluModal) closePluListModal();
+        });
+      }
+
+      if (detailModal) {
+        detailModal.addEventListener("click", (e) => {
+          if (e.target === detailModal) closeDetailModal();
+        });
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closePluListModal();
+          closeDetailModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
