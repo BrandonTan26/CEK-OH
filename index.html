@@ -233,7 +233,7 @@
 
       <!-- Footer Caption -->
       <p class="text-white/80 text-xs font-medium mt-6 text-center">
-        Setiap kode toko memiliki daftar PLU tersendiri
+        Setiap kode toko memiliki daftar PLU tersendiri &bull; Realtime WIB
       </p>
     </div>
   </section>
@@ -266,8 +266,15 @@
           </div>
         </div>
 
-        <!-- Right: Green Pulsing AKTIV Pill + Store Code Badge + Ganti Toko Button -->
+        <!-- Right: Live WIB Clock + Green Pulsing AKTIV Pill + Store Code Badge + Ganti Toko Button -->
         <div class="flex items-center gap-2 flex-wrap shrink-0">
+          <span
+            id="liveWibClock"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/25 border border-white/20 text-sky-100 text-[11px] font-bold mono"
+          >
+            --:--:-- WIB
+          </span>
+
           <div class="aktiv-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-300/60 text-emerald-100 text-[11px] font-extrabold tracking-wider">
             <span class="relative flex h-2 w-2">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
@@ -441,7 +448,7 @@
       <!-- REAL-TIME BATCH PROGRESS BAR -->
       <section id="progressSection" class="no-print hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2">
         <div class="flex items-center justify-between text-xs font-bold">
-          <span id="progressLabel" class="text-sky-700">Menarik data OH realtime...</span>
+          <span id="progressLabel" class="text-sky-700">Menarik data OH realtime WIB...</span>
           <span id="progressCount" class="mono text-slate-500">0 / 0</span>
         </div>
         <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
@@ -470,9 +477,14 @@
 
         <!-- EXPORT ACTION BAR -->
         <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-          <span id="activePeriodPill" class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold mono">
-            Periode Aktif: --
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="activePeriodPill" class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold mono">
+              Periode Aktif: --
+            </span>
+            <span id="lastUpdateWibPill" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold mono">
+              Update: --:--:-- WIB
+            </span>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -718,7 +730,7 @@
 
   <script>
     // =========================================================================
-    // PERMANENTLY HARDCODED CLOUDFLARE WORKER PROXY URL (PROJECT 3: CHECK OH)
+    // CLOUDFLARE WORKER PROXY URL (PROJECT 4: MODUL CEK OH - REALTIME WIB)
     // =========================================================================
     const WORKER_URL = "https://cek-oh.dandobrando26.workers.dev";
     const OH_BATCH_SIZE = 5;
@@ -787,7 +799,7 @@
     }
 
     // =========================================================================
-    // WIB (Asia/Jakarta, UTC+7) DATE HELPERS
+    // WIB (Asia/Jakarta, UTC+7) REALTIME DATE & CLOCK HELPERS
     // =========================================================================
     function getWibDateParts(daysOffset = 0) {
       const target = new Date(Date.now() + daysOffset * 86400000);
@@ -808,6 +820,38 @@
         const yyyy = String(target.getFullYear());
         return { dd, mm, yyyy, dmy: `${dd}-${mm}-${yyyy}`, ymd: `${yyyy}-${mm}-${dd}` };
       }
+    }
+
+    function formatWibTimeNow() {
+      try {
+        return new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        })
+          .format(new Date())
+          .replace(/\./g, ":");
+      } catch (_) {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        return `${hh}:${mm}:${ss}`;
+      }
+    }
+
+    function getNoCacheToken() {
+      return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function startLiveWibClock() {
+      const tick = () => {
+        setText("liveWibClock", `${formatWibTimeNow()} WIB`);
+      };
+      tick();
+      setInterval(tick, 1000);
     }
 
     function ymdToDmy(ymd) {
@@ -863,11 +907,8 @@
     function cleanProductDescription(val) {
       let s = String(val ?? "").replace(/\s+/g, " ").trim();
       if (!s || s === "-") return "";
-      // Hapus deretan angka kolom mutasi di belakang nama produk (misal: "17 0 0 0 0 17 0")
       s = s.replace(/(?:\s+-?\d+(?:[.,]\d+)?){2,}\s*$/, "").trim();
-      // Hapus potongan label header jika ikut terbawa
       s = s.split(/\b(?:periode|tanggal|halaman|cetak|toko)\b/i)[0].trim();
-      // Hapus tanda pemisah sisa di awal/akhir
       s = s.replace(/^[:\-–/]+\s*/, "").replace(/\s*[:\-–/]+$/, "").trim();
       return s;
     }
@@ -875,10 +916,8 @@
     function isValidDescription(val) {
       const s = cleanProductDescription(val);
       if (!s || s === "-" || s.length < 2 || s.length > 110) return false;
-      // Reject pure numbers, punctuation, or dates
       if (/^[\d\s.,:/\-()]+$/.test(s)) return false;
       if (/^\d{1,2}[-/\s](?:\d{1,2}|jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)[-/\s]\d{2,4}$/i.test(s)) return false;
-      // Reject report header labels, titles, and store names
       if (/^(periode|tanggal|tgl|toko|store|halaman|page|cetak|dicetak|class|nomor\s*rak|rak|saldo|saldo\s*awal|saldo\s*akhir|mutasi|total|grand\s*total|keterangan|plu|barcode|description|descp|deskripsi|nama\s*barang|qty|oh|posisi|oos|lubang|shelve)$/i.test(s)) return false;
       if (/^(laporan\s+posisi|posisi\s+mutasi|pt\.?\s*sumber\s*alfaria|alfamart\b|page\s+\d|halaman\s*:)/i.test(s)) return false;
       return /[A-Za-z]{2,}/.test(s);
@@ -952,7 +991,7 @@
         } catch (_) {}
       }
 
-      // 2. HTML Format (JasperReports / Alfastore Planogram)
+      // 2. HTML Format
       if (/<(?:html|body|table|tr|div|span|td)/i.test(trimmed)) {
         try {
           const parser = new DOMParser();
@@ -967,7 +1006,6 @@
             const nonEmpty = rawTexts.filter(Boolean);
             if (nonEmpty.length < 2) continue;
 
-            // Detect header row for grid-based extraction
             const lowerExp = expanded.map((t) => t.toLowerCase());
             const hdrPlu = lowerExp.findIndex((t) => t === "plu" || /\bplu\b/.test(t));
             const hdrDesc = lowerExp.findIndex((t) => /(description|descp|deskripsi|nama\s*barang|nama\s*produk)/.test(t));
@@ -977,7 +1015,6 @@
               continue;
             }
 
-            // Strategy 2A: Grid-mapped columns
             if (pluCol !== -1 && descCol !== -1) {
               const pVal = (expanded[pluCol] || "").replace(/[^\d]/g, "");
               const dVal = (expanded[descCol] || "").trim();
@@ -987,7 +1024,6 @@
               }
             }
 
-            // Strategy 2B: Anchor PLU (4-7 digits) + Barcode (8-14 digits) + Description
             const anchorIdx = nonEmpty.findIndex((val, i) => /^\d{4,7}$/.test(val) && /^\d{8,14}$/.test(nonEmpty[i + 1] || ""));
             if (anchorIdx !== -1) {
               const plu = nonEmpty[anchorIdx];
@@ -998,7 +1034,6 @@
               }
             }
 
-            // Strategy 2C: Anchor PLU (4-7 digits) followed directly by Description
             const pluIdx = nonEmpty.findIndex((val) => /^\d{4,7}$/.test(val));
             if (pluIdx !== -1 && nonEmpty[pluIdx + 1] && isValidDescription(nonEmpty[pluIdx + 1])) {
               registerPluDesc(nonEmpty[pluIdx], nonEmpty[pluIdx + 1]);
@@ -1017,7 +1052,7 @@
     }
 
     // =========================================================================
-    // SCREEN 1: LOGIN & REAL STORE NAME EXTRACTION
+    // SCREEN 1: LOGIN & REAL STORE NAME EXTRACTION (NO-CACHE REALTIME)
     // =========================================================================
     function extractRealStoreName(rawText, storeId) {
       const trimmed = (rawText || "").trim();
@@ -1114,7 +1149,6 @@
       toggleClass("loginSpinner", "hidden", false);
       setText("loginBtnText", "Menghubungkan ke server...");
 
-      // Strictly reset all previous store state
       cancelActiveFetch();
       state.storeId = storeId;
       state.storeName = "";
@@ -1129,14 +1163,23 @@
       state.periode2 = today.dmy;
 
       try {
-        const res = await fetch(`${WORKER_URL}/?type=planogram&storeId=${encodeURIComponent(storeId)}`, { method: "GET" });
+        const res = await fetch(
+          `${WORKER_URL}/?type=planogram&storeId=${encodeURIComponent(storeId)}&_t=${encodeURIComponent(getNoCacheToken())}`,
+          {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              "Cache-Control": "no-cache, no-store, must-revalidate",
+              Pragma: "no-cache",
+            },
+          }
+        );
         if (res.ok) {
           const rawText = await res.text();
           state.storeName = extractRealStoreName(rawText, storeId);
           buildPluDescMapFromPlanogram(rawText);
         }
 
-        // Sync Screen 2 UI
         syncStoreIdentityUI();
 
         const fromEl = $("dateFromInput");
@@ -1154,11 +1197,10 @@
         toggleClass("resultsSection", "hidden", true);
         toggleClass("dateEditorWrap", "hidden", true);
 
-        // Transition to Screen 2
         toggleClass("loginView", "hidden", true);
         toggleClass("dashboardView", "hidden", false);
 
-        showToast(`Terhubung ke ${formatStoreHeaderLabel()}`);
+        showToast(`Terhubung ke ${formatStoreHeaderLabel()} (Realtime WIB)`);
       } catch (err) {
         setText("loginErrorText", "Gagal terhubung ke server Alfastore. Periksa koneksi internet Anda.");
         toggleClass("loginErrorText", "hidden", false);
@@ -1431,7 +1473,6 @@
       const pluNumStr = String(Number(plu));
       const pluMatchRe = new RegExp(`(?:^|\\b)0*(?:${plu}|${pluNumStr})(?:\\b|$)`);
 
-      // Layer 1A & 1B: Scan header & top rows (first 45 rows)
       for (const tr of trs.slice(0, 45)) {
         const cells = Array.from(tr.children)
           .filter((c) => c.tagName === "TD" || c.tagName === "TH")
@@ -1442,7 +1483,6 @@
         for (let i = 0; i < cells.length; i++) {
           const cell = cells[i];
 
-          // Case 1: Explicit label cell (Deskripsi / Description / Nama Barang / Desc / Produk / Item)
           if (/^(?:deskripsi|description|descp|desc|nama\s*(?:barang|produk|item|plu)?|nm\.?\s*brg|produk|item|barang)\s*:?$/i.test(cell)) {
             const nextVal = cells[i + 1] === ":" ? cells[i + 2] : cells[i + 1];
             const cleaned = stripPluPrefixForDesc(nextVal, plu) || cleanProductDescription(nextVal);
@@ -1453,13 +1493,10 @@
             if (isValidDescription(cleaned)) return cleaned;
           }
 
-          // Case 2: Cell contains the exact PLU number (e.g. "109202 - NAMA ITEM", "PLU : 109202", or "109202")
           if (pluMatchRe.test(cell) && !/^\d{8,}$/.test(cell.replace(/\s+/g, ""))) {
-            // 2a. Check if description is inside the SAME cell after PLU
             const sameCellDesc = stripPluPrefixForDesc(cell, plu);
             if (sameCellDesc) return sameCellDesc;
 
-            // 2b. Check subsequent cells on the SAME <tr>
             for (let j = i + 1; j < cells.length; j++) {
               const cand = cells[j];
               if (!cand || cand === ":" || cand === "-" || cand === "/") continue;
@@ -1469,7 +1506,6 @@
             }
           }
 
-          // Case 3: Label "PLU" or "PLU / Nama" in cell[i], followed by PLU and/or Description
           if (/^plu(?:\s*[/\-]\s*(?:nama|desc|deskripsi|barang))?\s*:?$/i.test(cell)) {
             for (let j = i + 1; j < cells.length; j++) {
               const cand = cells[j];
@@ -1481,7 +1517,6 @@
           }
         }
 
-        // Case 4: Joined row text pattern (cells separated by space, trailing mutation numbers stripped)
         const rowLine = cells.join(" ").trim();
         const mRowPlu = rowLine.match(new RegExp(`\\b0*${plu}\\b\\s*[-–/:]?\\s*([A-Z0-9][A-Z0-9\\s/.&()'+-]{2,80})`, "i"));
         if (mRowPlu) {
@@ -1551,7 +1586,7 @@
         } catch (_) {}
       }
 
-      // 2. HTML Format (JasperReports / Alfastore with spacer tds & colspans)
+      // 2. HTML Format
       if (/<(?:html|body|table|tr|div|span|td)/i.test(trimmed)) {
         try {
           const parser = new DOMParser();
@@ -1560,20 +1595,17 @@
 
           result.detectedStoreName = extractRealStoreName(trimmed, storeId);
 
-          // 2A. Robust multi-pattern description extraction from HTML structure
           const headerDesc = extractDescriptionFromMutationDoc(doc, plu);
           if (isValidDescription(headerDesc)) {
             result.description = headerDesc;
           }
 
-          // 2B. Direct text match for OH if present
           const mDirectOh = fullText.match(/(?:saldo\s*akhir|stok\s*akhir|stock\s*akhir|qty\s*akhir|posisi\s*akhir|on\s*hand|\boh\b)\s*[:=]\s*(-?\d[\d.,]*)/i);
           if (mDirectOh) {
             const num = extractStrictNumber(mDirectOh[1]);
             if (num !== null) result.oh = num;
           }
 
-          // 2C. Extract mutation table & OH value
           const tables = Array.from(doc.querySelectorAll("table"));
           let lastMappedOh = null;
           let lastFallbackOh = null;
@@ -1594,7 +1626,6 @@
               const joined = nonEmpty.join(" ").trim();
               if (/^(halaman|page|cetak|dicetak|pt\.?\s*sumber)/i.test(joined)) continue;
 
-              // Detect table header row
               const hdrOhRaw = expanded.findIndex((h) =>
                 /(saldo\s*akhir|stok\s*akhir|stock\s*akhir|qty\s*akhir|posisi\s*akhir|on\s*hand|\boh\b|\bakhir\b|\bsaldo\b)/i.test(h)
               );
@@ -1610,7 +1641,6 @@
                 continue;
               }
 
-              // Extract data rows
               if (ohRawIdx !== -1) {
                 let cand = ohRawIdx < expanded.length ? extractStrictNumber(expanded[ohRawIdx]) : null;
                 if (cand === null && ohNonEmptyIdx !== -1 && ohNonEmptyIdx < nonEmpty.length) {
@@ -1626,7 +1656,6 @@
                 }
               }
 
-              // Fallback numeric row detection
               const numericCells = nonEmpty.map((c) => extractStrictNumber(c)).filter((n) => n !== null);
               const hasDate = /\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b|\b\d{1,2}[-\s](?:jan|feb|mar|apr|mei|may|jun|jul|agu|aug|sep|okt|oct|nov|des|dec)/i.test(joined);
               if ((hasDate && numericCells.length >= 1) || numericCells.length >= 3) {
@@ -1675,8 +1704,16 @@
     }
 
     async function fetchOhWithStrategy(storeId, plu, strategy, signal) {
-      const url = `${WORKER_URL}/?type=oh&storeId=${encodeURIComponent(storeId)}&periode1=${encodeURIComponent(strategy.p1)}&periode2=${encodeURIComponent(strategy.p2)}&plu=${encodeURIComponent(plu)}`;
-      const res = await fetch(url, { method: "GET", signal });
+      const url = `${WORKER_URL}/?type=oh&storeId=${encodeURIComponent(storeId)}&periode1=${encodeURIComponent(strategy.p1)}&periode2=${encodeURIComponent(strategy.p2)}&plu=${encodeURIComponent(plu)}&_t=${encodeURIComponent(getNoCacheToken())}`;
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+        },
+        signal,
+      });
       if (!res.ok) return null;
       const rawText = await res.text();
       const parsed = parseMutationResponse(rawText, plu, storeId);
@@ -1788,6 +1825,14 @@
         return;
       }
 
+      // Perbarui tanggal hari ini (WIB) secara otomatis jika mode realtime aktif
+      if (!state.customDateActive) {
+        const today = getWibDateParts(0);
+        state.periode1 = today.dmy;
+        state.periode2 = today.dmy;
+        updatePeriodeDisplay();
+      }
+
       cancelActiveFetch();
       const controller = new AbortController();
       state.abortController = controller;
@@ -1795,14 +1840,13 @@
       state.results = new Array(targetPlus.length);
       state.lockedStrategy = null;
 
-      // Loading UI
       setDisabled("fetchDataBtn", true);
       toggleClass("fetchBtnIcon", "hidden", true);
       toggleClass("fetchBtnSpinner", "hidden", false);
       setText("fetchBtnText", "MEMPROSES...");
       toggleClass("cancelFetchBtn", "hidden", false);
       toggleClass("progressSection", "hidden", false);
-      setText("progressLabel", `Menarik data OH realtime (${targetPlus.length} PLU)...`);
+      setText("progressLabel", `Menarik data OH realtime WIB (${targetPlus.length} PLU)...`);
       setText("progressCount", `0 / ${targetPlus.length}`);
       setStyle("progressBar", "width", "0%");
 
@@ -1810,7 +1854,6 @@
       let startIdx = 0;
 
       try {
-        // Probe first PLU alone to lock working date strategy
         if (targetPlus.length > 1) {
           try {
             state.results[0] = await fetchSinglePluSmart(state.storeId, targetPlus[0], controller.signal);
@@ -1827,7 +1870,6 @@
           }
         }
 
-        // Parallel batches of 5
         for (let i = startIdx; i < targetPlus.length; i += OH_BATCH_SIZE) {
           if (runId !== state.fetchRunId || controller.signal.aborted) return;
 
@@ -1892,6 +1934,7 @@
 
       const firstPeriod = state.results[0]?.periodeUsed || `${state.periode1} s/d ${state.periode2}`;
       setText("activePeriodPill", `Periode Aktif: ${firstPeriod}`);
+      setText("lastUpdateWibPill", `Update: ${formatWibTimeNow()} WIB`);
 
       if (state.results.length === 1) {
         toggleClass("multiResultWrap", "hidden", true);
@@ -2068,7 +2111,7 @@
         return;
       }
       setText("printStoreText", `Toko: ${formatStoreHeaderLabel()}`);
-      setText("printPeriodeText", `Periode: ${state.results[0]?.periodeUsed || `${state.periode1} s/d ${state.periode2}`}`);
+      setText("printPeriodeText", `Periode: ${state.results[0]?.periodeUsed || `${state.periode1} s/d ${state.periode2}`} (${formatWibTimeNow()} WIB)`);
       setText("printCountText", `Total: ${state.results.length} PLU`);
       try {
         window.print();
@@ -2081,6 +2124,8 @@
     // INITIALIZATION
     // =========================================================================
     (function init() {
+      startLiveWibClock();
+
       const loginForm = $("loginForm");
       const loginInput = $("loginStoreInput");
       const manualInput = $("manualPluInput");
